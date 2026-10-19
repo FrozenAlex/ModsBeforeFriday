@@ -208,7 +208,8 @@ class Wrapper():
                 'downgrade_to': args.game_version,
                 'manifest_mod': self.parsed_manifest,
                 'remodding': args.remodding,
-                'allow_no_core_mods': args.allow_no_core_mods}
+                'allow_no_core_mods': args.allow_no_core_mods,
+                'skip_unstripped_unity': args.skip_unstripped_unity}
 
         if args.no_downgrade or args.game_version == self.mod_status['app_info']['version']:
             del payload_args['downgrade_to']
@@ -516,6 +517,7 @@ class Wrapper():
         patch_parser.add_argument('-n', '--no_downgrade', action='store_true', help='Use the existing beatsaber version. Do not downgrade')
         patch_parser.add_argument('-r', '--remodding', action='store_true', help='Informs the agent that it should be remodding the game')
         patch_parser.add_argument('-m', '--manifest', help='Specifies a custom .xml file to use as the app manifest')
+        patch_parser.add_argument('-u', '--skip_unstripped_unity', action='store_true', help='Do not add the unstripped (custom) libunity.so, keeping the game\'s original one')
         patch_parser.set_defaults(func=self.patch)
 
         self.fix_player_data_parser = subparser.add_parser('FixPlayerData', help='Fixes permissions issues which can cause a black screen in some cases')

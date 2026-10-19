@@ -33,6 +33,8 @@ pub(super) fn handle_patch(
     repatch: bool,
     manifest_mod: String,
     device_pre_v51: bool,
+    skip_unstripped_unity: bool,
+    custom_libunity_path: Option<String>,
     allow_no_core_mods: bool,
     override_core_mod_url: Option<String>,
     vr_splash_path: Option<String>,
@@ -51,6 +53,8 @@ pub(super) fn handle_patch(
         manifest_mod,
         repatch,
         device_pre_v51,
+        skip_unstripped_unity,
+        custom_libunity_path.as_deref(),
         vr_splash_path.as_deref(),
         &res_cache,
     ).context("Modding the game");
@@ -60,6 +64,9 @@ pub(super) fn handle_patch(
     if let Some(splash_path) = vr_splash_path {
         std::fs::remove_file(splash_path)?;
     } // TODO add back once I fix the bugs
+    if let Some(libunity_path) = custom_libunity_path {
+        std::fs::remove_file(libunity_path)?;
+    }
 
     let removed_dlc = patching_result?;
     patching::install_modloader().context("Installing external modloader")?;

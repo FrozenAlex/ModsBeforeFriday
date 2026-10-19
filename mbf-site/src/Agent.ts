@@ -337,6 +337,19 @@ export async function removeMod(device: Adb,
   return (response as Mods).installed_mods;
 }
 
+// Copies the given file to `path` on the device.
+async function pushFile(device: Adb, path: string, file: File) {
+  const sync = await device.sync();
+  try {
+    await sync.write({
+      filename: path,
+      file: readableStreamFromByteArray(new Uint8Array(await file.arrayBuffer()))
+    })
+  } finally {
+    await sync.dispose();
+  }
+}
+
 // Instructs the agent to patch the app, adding the modloader and installing the core mods.
 // Updates the ModStatus `beforePatch` to reflect the state of the installation after patching.
 // (will not patch if the APK is already modded - will just extract the modloader and install core mods.)
@@ -347,22 +360,23 @@ export async function patchApp(device: Adb,
   remodding: boolean,
   allow_no_core_mods: boolean,
   device_pre_v51: boolean,
-  splashScreen: File | null): Promise<ModStatus> {
+  skip_unstripped_unity: boolean,
+  splashScreen: File | null,
+  customLibunity: File | null): Promise<ModStatus> {
   Log.debug("Patching with manifest: " + manifestMod);
 
   let splashPath: string | null = null;
   if(splashScreen !== null) {
-    const sync = await device.sync();
     splashPath = UploadsPath + splashScreen.name;
-    try {
-      Log.debug(`Pushing splash to ${splashPath}`)
-      await sync.write({
-        filename: splashPath,
-        file: readableStreamFromByteArray(new Uint8Array(await splashScreen.arrayBuffer()))
-      })
-    } finally {
-      await sync.dispose();
-    }
+    Log.debug(`Pushing splash to ${splashPath}`)
+    await pushFile(device, splashPath, splashScreen);
+  }
+
+  let libunityPath: string | null = null;
+  if(customLibunity !== null) {
+    libunityPath = UploadsPath + "custom-libunity.so";
+    Log.debug(`Pushing ${customLibunity.name} to ${libunityPath}`)
+    await pushFile(device, libunityPath, customLibunity);
   }
 
   let response = await sendRequest(device, {
@@ -372,6 +386,8 @@ export async function patchApp(device: Adb,
       allow_no_core_mods: allow_no_core_mods,
       override_core_mod_url: CORE_MOD_OVERRIDE_URL,
       device_pre_v51: device_pre_v51,
+      skip_unstripped_unity: skip_unstripped_unity,
+      custom_libunity_path: libunityPath,
       remodding,
       vr_splash_path: splashPath
   }) as Patched;

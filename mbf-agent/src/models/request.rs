@@ -103,6 +103,7 @@ pub enum RequestEnum {
         // This file will always be automatically deleted after patching, whether it succeeded or failed.
         vr_splash_path: Option<String>,
         // If this is true, patching will skip adding the modloader and libunity.so and will ONLY change permissions.
+        // (unless `custom_libunity_path` is given, in which case that libunity.so is still added)
         // Patching will also not attempt to reinstall core mods.
         //
         // TODO: in the future, it might make sense for remodding to detect a change in the libunity.so (harder)
@@ -112,6 +113,13 @@ pub enum RequestEnum {
         allow_no_core_mods: bool,
         // If this is true, libovrplatformloader.so will be replaced with the old version to make the game work on quest 1
         device_pre_v51: bool,
+        // If this is true, the unstripped libunity.so will not be downloaded or added to the APK,
+        // so the game keeps its original (stripped) libunity.so.
+        #[serde(default)]
+        skip_unstripped_unity: bool,
+        // The complete path to a libunity.so file to add to the APK instead of downloading the unstripped one.
+        // This file will always be automatically deleted after patching, whether it succeeded or failed.
+        custom_libunity_path: Option<String>,
         // If not null, this specifies a core mod JSON to use instead of the default core mods source.
         // This is useful for developers testing a core mod update.
         override_core_mod_url: Option<String>,

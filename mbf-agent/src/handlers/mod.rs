@@ -39,6 +39,8 @@ pub fn handle_request(request: Request) -> Result<Response> {
             manifest_mod,
             allow_no_core_mods,
             device_pre_v51,
+            skip_unstripped_unity,
+            custom_libunity_path,
             override_core_mod_url,
             vr_splash_path,
         } => patching::handle_patch(
@@ -46,6 +48,8 @@ pub fn handle_request(request: Request) -> Result<Response> {
             remodding,
             manifest_mod,
             device_pre_v51,
+            skip_unstripped_unity,
+            custom_libunity_path,
             allow_no_core_mods,
             override_core_mod_url,
             vr_splash_path,

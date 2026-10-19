@@ -9,6 +9,7 @@ import { ModManager } from './components/ModManager';
 import { trimGameVersion } from './Models';
 import { PermissionsMenu } from './components/PermissionsMenu';
 import { SelectableList } from './components/SelectableList';
+import { useUnitySettingsStore } from './UnitySettingsStore';
 import { AndroidManifest } from './AndroidManifest';
 import { Log } from './Logging';
 import { wrapOperation } from './SyncStore';
@@ -368,7 +369,9 @@ function PatchingMenu(props: PatchingMenuProps) {
 
                     setIsPatching(true);
                     try {
-                        onCompleted(await patchApp(device, modStatus, downgradingTo, manifest.toString(), false, isDeveloperUrl, devicePreV51, null));
+                        const { skipUnstrippedUnity, customLibunity } = useUnitySettingsStore.getState();
+                        onCompleted(await patchApp(device, modStatus, downgradingTo, manifest.toString(), false, isDeveloperUrl, devicePreV51,
+                            skipUnstrippedUnity, null, skipUnstrippedUnity ? null : customLibunity));
                     } catch (e) {
                         setPatchingError(String(e));
                         setIsPatching(false);

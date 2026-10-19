@@ -12,6 +12,10 @@ export interface Patch {
     allow_no_core_mods: boolean,
     override_core_mod_url: string | null,
     device_pre_v51: boolean,
+    // If true, the unstripped libunity.so will not be added and the game's original one is kept
+    skip_unstripped_unity: boolean,
+    // Path to a libunity.so to add instead of the downloaded unstripped one
+    custom_libunity_path: string | null,
     // Path to a file containing the splash image, as a PNG
     vr_splash_path: string | null,
     remodding: boolean

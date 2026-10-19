@@ -13,6 +13,7 @@ import { Log } from '../Logging';
 import { confirm } from './Modal';
 import { SplashScreenSelector } from './SplashScreenSelector';
 import { useDeviceStore } from '../DeviceStore';
+import { useUnitySettingsStore } from '../UnitySettingsStore';
 import { gameId } from '../game_info';
 
 interface OptionsMenuProps {
@@ -175,6 +176,7 @@ function RepatchMenu({ modStatus, quit }: {
         manifest.current.applyPatchingManifestMod();
     }, []);
     const [splashScreen, setSplashScreen] = useState(null as File | null);
+    const customLibunity = useUnitySettingsStore(store => store.skipUnstrippedUnity ? null : store.customLibunity);
 
     return <>
         <p>Certain mods require particular Android permissions to be enabled in order to work. 
@@ -188,13 +190,15 @@ function RepatchMenu({ modStatus, quit }: {
                 // TODO: Right now we do not set the mod status back to the DeviceModder state for it.
                 // This is fine at the moment since repatching does not update this state in any important way,
                 // but would be a problem if repatching did update it!
-                await patchApp(device, modStatus, null, manifest.current.toString(), true, false, false, splashScreen);
+                await patchApp(device, modStatus, null, manifest.current.toString(), true, false, false, false, splashScreen, customLibunity);
                 toast.success("Successfully repatched");
             })
         }}>Repatch game</button>
 
         <SplashScreenSelector selected={splashScreen}
             onSelected={nowSelected => setSplashScreen(nowSelected)} />
+        {customLibunity !== null && <span style={{ fontSize: "small" }}>
+            (Repatching will also add <code className="codeBox">{customLibunity.name}</code> as libunity.so, change this in Settings)</span>}
     </>
 }
 

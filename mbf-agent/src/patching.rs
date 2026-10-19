@@ -32,6 +32,9 @@ const STORE_ALIGNMENT: u16 = 4;
 
 // Mods the given app and reinstalls it, optionally applying patches to downgrade the game, if `downgrade_to` is not None.
 // If `manifest_only` is true, patching will only overwrite the manifest and will not add a modloader.
+// If `skip_unstripped_unity` is true, the APK's original libunity.so is kept instead of adding the unstripped one.
+// Otherwise, if `custom_libunity_path` is not None, that libunity.so is added instead of downloading the unstripped one.
+// (this is done even if `manifest_only` is true, so that the libunity.so can be replaced when repatching)
 // If this returns true, reinstalling the game deleted installed DLC, which will need to be redownloaded.
 pub fn mod_beat_saber(
     temp_path: &Path,
@@ -40,10 +43,18 @@ pub fn mod_beat_saber(
     manifest_mod: String,
     manifest_only: bool,
     device_pre_v51: bool,
+    skip_unstripped_unity: bool,
+    custom_libunity_path: Option<&str>,
     vr_splash_path: Option<&str>,
     res_cache: &ResCache,
 ) -> Result<bool> {
-    let libunity_path = if manifest_only {
+    let libunity_path = if skip_unstripped_unity {
+        info!("Skipping unstripped libunity.so as requested, the original libunity.so will be kept");
+        None
+    } else if let Some(custom_path) = custom_libunity_path {
+        info!("Using provided libunity.so instead of downloading one");
+        Some(PathBuf::from(custom_path))
+    } else if manifest_only {
         None
     } else {
         info!("Downloading unstripped libunity.so (this could take a minute)");
@@ -376,16 +387,6 @@ fn patch_apk_in_place(
             },
         )?;
 
-        info!("Adding unstripped libunity.so (this may take up to a minute)");
-        match libunity_path {
-            Some(unity_path) => {
-                let mut unity_stream =
-                    File::open(unity_path).context("Opening unstripped libunity.so")?;
-                zip.write_file(LIB_UNITY_PATH, &mut unity_stream, FileCompression::Deflate)?;
-            }
-            None => warn!("No unstripped unity added to the APK! This might cause issues later"),
-        }
-
         if device_pre_v51 {
             info!("Replacing ovrplatformloader");
             zip.write_file(
@@ -394,6 +395,17 @@ fn patch_apk_in_place(
                 FileCompression::Deflate
             )?;
         }
+    }
+
+    match libunity_path {
+        Some(unity_path) => {
+            info!("Adding unstripped libunity.so (this may take up to a minute)");
+            let mut unity_stream =
+                File::open(unity_path).context("Opening unstripped libunity.so")?;
+            zip.write_file(LIB_UNITY_PATH, &mut unity_stream, FileCompression::Deflate)?;
+        }
+        None if !manifest_only => warn!("No unstripped unity added to the APK! This might cause issues later"),
+        None => {}
     }
 
     if let Some(splash_path) = vr_splash_path {
