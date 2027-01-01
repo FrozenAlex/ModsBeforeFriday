@@ -108,7 +108,7 @@ fn get_app_version_only() -> Result<String> {
 fn install_core_mods(
     res_cache: &ResCache,
     mod_manager: &mut ModManager,
-    app_info: response::AppInfo,
+    app_info: &response::AppInfo,
     override_core_mod_url: Option<String>,
 ) -> Result<()> {
     info!("Preparing core mods");
@@ -130,9 +130,6 @@ fn install_core_mods(
                         core_mod.id,
                         existing_ref.manifest().version
                     );
-                    continue;
-                }
-                if mod_manager.check_dependency_compatibility(&core_mod.id, &core_mod.version).is_err() {
                     continue;
                 }
             }
